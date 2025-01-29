@@ -8,13 +8,13 @@ SHELL=/bin/bash
 auto=src/auto
 init=${auto}/init
 install=${auto}/install
-local_web=jupyterlite
 stable_deploy_path='../stable/'
-project_name='scale_invariants'
-REPO='git@github.com:akhilsadam/scale_invariants.git' # TODO change to MSEAS repo...
+project_name='delay-neural-operator'
+REPO='git@github.com:akhilsadam/delay-neural-operator.git' # TODO change to MSEAS repo...
 key_location='/home/${USER}/.ssh/id_ed25519_g'
 # change above two to your repo if you are a new administrator with main push permissions
-JPORT=8596 # 1.048596
+JPORT=8596
+
 # make commands
 system_run: # env configuration on login nodes first for automation (and since cluster is air-gapped)
 	source ${init}/conda_up.sh

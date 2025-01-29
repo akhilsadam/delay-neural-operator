@@ -1,11 +1,11 @@
 import torch
 import torch.nn as nn
 
-def euler(f, t, t_final, u_vars, max_steps, direction):  # TODO check
+def euler(f, t, t_final, u_vars, n_steps, direction):  # TODO check
     dt = t_final - t
-    h = direction * dt / max_steps
+    h = direction * dt / n_steps
 
-    for _ in range(max_steps):
+    for _ in range(n_steps):
         du_s = f(t, u_vars)
         
         for u, du in zip(u_vars, du_s):
@@ -15,11 +15,11 @@ def euler(f, t, t_final, u_vars, max_steps, direction):  # TODO check
 
     return u_vars
 
-def rk4(f, t, t_final, max_steps, u):  # TODO fix (generated code)
+def rk4(f, t, t_final, n_steps, u):  # TODO fix (generated code)
     dt = t_final - t
-    h = dt / max_steps
+    h = dt / n_steps
 
-    for i in range(max_steps):
+    for i in range(n_steps):
         k1 = f(t, u)
         k2 = f(t + h / 2, u + h / 2 * k1)
         k3 = f(t + h / 2, u + h / 2 * k2)
@@ -31,17 +31,17 @@ def rk4(f, t, t_final, max_steps, u):  # TODO fix (generated code)
     return u
 
 class BasicIntegrator(): # that is, not differentiable
-    def __init__(self, method='euler', tol=1e-3, max_steps=1000):
+    def __init__(self, method='euler', tol=1e-3, n_steps=100):
         self.method = method
         self.tol = tol
-        self.max_steps = max_steps
+        self.n_steps = n_steps
 
     def integrate_forward(self, f, t, t_final, u_vars, options={}, direction=1.0):
         match self.method:
             case 'euler':
-                return self.euler(f, t, t_final, u_vars, self.max_steps, direction)
+                return self.euler(f, t, t_final, u_vars, self.n_steps, direction)
             # case 'rk4':
-            #     return self.rk4(f, t, t_final, self.max_steps, u_vars)
+            #     return self.rk4(f, t, t_final, self.n_steps, u_vars)
             case _:
                 raise ValueError(f"Unknown method: {self.method}")
             

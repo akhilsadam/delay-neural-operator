@@ -18,7 +18,7 @@ class SampleHold: # aka a left-Riemann sum
         torch.autograd.backward(f_u, - dt * adjoint, retain_graph=True) 
         self.t = t
 
-class DirectAdjoint(torch.autograd.Function):
+class BasicAdjointMethod(torch.autograd.Function):
     @staticmethod
     def forward(ctx, integrator, f, t_initial, t_final, u, options={}):
         
