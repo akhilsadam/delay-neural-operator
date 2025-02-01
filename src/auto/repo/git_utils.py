@@ -23,6 +23,8 @@ def repo(strict=True):
     os.system('wandb login')
     try:
         repo = git.Repo(repo_path)
+        if local_dev not in repo.branches:
+            checkout_local_dev_branch(repo)
         if strict:
             on_dev(repo)
             if repo.is_dirty():

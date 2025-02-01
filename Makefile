@@ -17,6 +17,8 @@ JPORT=8596
 
 # make commands
 system_run: # env configuration on login nodes first for automation (and since cluster is air-gapped)
+	chmod +x ${init}/conda_up.sh
+	chmod +x ${init}/venv_up.sh
 	source ${init}/conda_up.sh
 	source ${init}/venv_up.sh
 	uv pip install -r ${install}/requirements.txt

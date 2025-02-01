@@ -16,6 +16,8 @@ from iox.load import loaders as _loaders
 from utilities.repo import understand_env
 # from utilities.gpulog import GPU_util # TODO
 
+# torch.autograd.set_detect_anomaly(True)
+
 
 def run(config, py_logger):
     run_p = config['run_parameters']

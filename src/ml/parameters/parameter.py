@@ -8,5 +8,5 @@ class DefaultParameters:
     
     def set_shapes(self, shapes):
         self.shapes = shapes
-        self.in_channels = shapes[0][1]
+        self.in_channels = shapes[0][2] # B T C H [W L]
         return self

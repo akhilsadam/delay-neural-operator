@@ -15,12 +15,17 @@ def gpu_memory_usage():
     # reindex to make sure that the indices are in order
     aid = [x for x in indices if available[indices.index(x)]]
     
-    return aid
+    return aid, len(available)
 
 # get a gpu in 0-4 and a gpu in 5-9
 def set_gpu(ngpu):
 
-    aid = gpu_memory_usage()
+    aid, n_host = gpu_memory_usage()
+    
+    if n_host == 1:
+        os.environ['CUDA_VISIBLE_DEVICES'] = "0"
+        return
+    
     g1 = [x for x in aid if x < 5]
     g2 = [x for x in aid if x >= 5]
     print(g1, g2)

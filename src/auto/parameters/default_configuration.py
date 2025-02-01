@@ -1,7 +1,7 @@
 from schema import Schema, And, Use, Optional, Or
 
 sys_config = {
-    'project_name': 'scale-invariants',
+    'project_name': 'delay-neural-operator',
     'cluster_name': 'mseas.mit.edu',
     'base_save_path': 'run/',
 }

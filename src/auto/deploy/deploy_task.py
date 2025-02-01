@@ -53,7 +53,7 @@ def deploy_run(run_info, task_id, run_id, system):
     with Bash(sg_engine_script, sg_engine(**run_info, run_commands=single_run(run, runner, param, logfile.replace('.log', '_python.log')), logfile=logfile.replace('.log', '_engine.log'))):
         if run_info['no_compute'] or (run_info['hostname'] != run_info['cluster_name']):
             logger.info('Starting local task...')
-            os.system(f'source {sg_engine_script}')
+            os.system(f'bash {sg_engine_script}')
         else:
             logger.info('Starting cluster task...')
             

@@ -20,11 +20,11 @@ system={
                         'model_parameters': {
                         },
                         'loader_parameters': {
-                            'num_workers': 16,
-                            'train_memory_length': 20,
-                            'test_memory_length': 20,
-                            'train_predict_length': 20,
-                            'test_predict_length': 20,
+                            'num_workers': 7,
+                            'train_memory_length': 1,
+                            'test_memory_length': 1,
+                            'train_predict_length': 1,
+                            'test_predict_length': 1,
                         },
                     }
                 }

@@ -3,6 +3,15 @@ import torch
 from torch.utils.data import Dataset, DataLoader
 import numpy as np
 import os
+import inspect
+
+def filter_kwargs(dict_to_filter, thing_with_kwargs):
+    # sig = inspect.signature(thing_with_kwargs)
+    # filter_keys = [param.name for param in sig.parameters.values() if param.kind == param.POSITIONAL_OR_KEYWORD]
+    filter_keys = ['num_workers', 'batch_size', 'shuffle', 'pin_memory']
+    filter_keys = [key for key in filter_keys if key in dict_to_filter]
+    filtered_dict = {filter_key:dict_to_filter[filter_key] for filter_key in filter_keys}
+    return filtered_dict
 
 # default parameters
 default_memory_length = 20
@@ -12,6 +21,11 @@ import logging
 logger = logging.getLogger('load')
 # from utilities.gpu import device
 
+def collate_fn(batch):
+  return [torch.stack([x['memory'] for x in batch], dim=0),
+      torch.stack([x['predict'] for x in batch], dim=0)
+      ]
+
 class TimeSeriesDataset(Dataset):
     def __init__(self, data, memory_length, predict_length):
         self.data = data
@@ -19,12 +33,15 @@ class TimeSeriesDataset(Dataset):
         self.predict_length = predict_length
 
     def __len__(self):
-        return len(self.data) - self.memory_length
+        return len(self.data) - self.memory_length - self.predict_length
 
     def __getitem__(self, idx):
         x = self.data[idx:idx + self.memory_length]
         y = self.data[idx + self.memory_length: idx + self.memory_length + self.predict_length]
-        return x, y
+        return {'memory':x, 'predict': y}
+    
+    def shape(self):
+        return (self.data.shape[0] - self.memory_length + 1, self.memory_length, *self.data.shape[1:])
 
 class Normalize():
     def __init__(self, data, **kwargs):
@@ -45,7 +62,9 @@ class Normalize():
         memory_length = self.kwargs.get(f'{mode}_memory_length', default_memory_length)
         predict_length = self.kwargs.get(f'{mode}_predict_length', default_predict_length)
         
-        return TimeSeriesDataset((x - self.mean) / (self.range), memory_length, predict_length)
+        # return TimeSeriesDataset((x - self.mean) / (self.range), memory_length, predict_length)
+        return TimeSeriesDataset(x, memory_length, predict_length)
+        
     
 
 def load_h5(filepath, **kwargs):
@@ -79,9 +98,11 @@ def loaders(folder, **kwargs):
     datasets = [train, test, infer]
     logger.info('normalization complete')
     
-    _loaders = [DataLoader(data, **kwargs, shuffle=shuffle, pin_memory=True) for data, shuffle in zip(datasets, [True, False, False])]
+    fkwargs = filter_kwargs(kwargs, DataLoader)
+    
+    _loaders = [DataLoader(data, **fkwargs, shuffle=shuffle, pin_memory=True, collate_fn=collate_fn) for data, shuffle in zip(datasets, [True, False, False])]
     logger.info('dataloaders created')
-    return _loaders, [d.shape for d in datasets], datasets
+    return _loaders, [d.shape() for d in datasets], datasets
     
 if __name__ == '__main__':
     data = load_h5('data/VB/infer.npy')
