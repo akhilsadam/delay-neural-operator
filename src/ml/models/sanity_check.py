@@ -5,7 +5,7 @@ from parameters.parameter import DefaultParameters
 from models.interface import NetInterface
 from lightning.pytorch import LightningModule
 
-from models.adjoint.adjoint import BasicAdjointMethod, AdjointSanity
+from models.adjoint.adjoint import BasicAdjointMethod
 from models.adjoint.integrator import BasicIntegrator
 
 class Parameters(DefaultParameters): # default parameters for the model

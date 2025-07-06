@@ -8,41 +8,6 @@ from lightning.pytorch import LightningModule
 # predefined along with the integration method
 # - integrate(f, t, t_final, u-vars, options)
 
-class AdjointSanity(torch.autograd.Function): # Does not work completely, testbed for the adjoint method
-    
-    @staticmethod
-    def forward(ctx, integrator, f, t_initial, t_final, u, options={}):
-        
-        with torch.no_grad():
-            u_final = integrator.integrate(f, t_initial, t_final, u, options)
-        u_final.requires_grad_()
-        
-        ctx.integrator = integrator
-        ctx.f = f
-        ctx.options = options
-        
-        
-        ctx.save_for_backward(u, t_initial, u_final, t_final)
-        return u_final
-    
-    @staticmethod
-    def backward(ctx, grad_output):
-        print("BWD CALLED")
-        u_initial, t_initial, u, t = ctx.saved_tensors
-        
-        options = ctx.options
-        f = ctx.f
-        integrator = ctx.integrator
-        
-        adjoint = grad_output
-        dt = 0.1
-        f_u = f(t, u)
-        torch.autograd.backward(f_u, - dt * adjoint, retain_graph=True) 
-  
-        return None, adjoint, None, None, None, None
-
-
-
 class SampleHold: # aka a left-Riemann sum
     def __init__(self, t):
         self.t = t
@@ -60,7 +25,8 @@ class BasicAdjointMethod(torch.autograd.Function):
     def forward(ctx, integrator, f, t_initial, t_final, u, options={}):
 
         with torch.no_grad():
-            u_final = integrator.integrate(f, t_initial, t_final, u, options)
+            f_lambda = lambda t, u: [f(t, u[0]),] # single output function
+            u_final = integrator.integrate(f, t_initial, t_final, [u], options)[0]
         u_final.requires_grad_()
         
         ctx.integrator = integrator
@@ -121,3 +87,91 @@ class BasicAdjointMethod(torch.autograd.Function):
         adjoint_initial.requires_grad_(True)
   
         return None,  None, None, None, adjoint_initial, None
+
+
+
+class DiscreteMZAdjointMethod(torch.autograd.Function):
+    @staticmethod
+    def forward(ctx, integrator, f, t_initial, t_final, u, options={}):
+        # assuming BTC... format for u, so T is time snapshots.
+        # so delta_t or snapshot delay is defined as (t_final - t_initial) / (T)
+        # since we want to create the next step.
+        delta_t = (t_final - t_initial) / (u.shape[1] - 1) # BTC... format
+        
+        options.update({
+            'save_history': True,  # save history of states
+        })
+        
+
+        with torch.no_grad():
+            f_lambda = lambda t, u: [f(t, u[0]),] # single output function
+            u_outs, full_stacks = integrator.integrate(f, t_initial, t_final, [u], options)
+            # only one variable
+            u_final = u_outs[0]
+            u_stack = full_stacks[0]
+            
+        u_final.requires_grad_()
+        u_stack.requires_grad_()
+        
+        ctx.integrator = integrator
+        ctx.f = f
+        ctx.options = options
+        
+        ctx.save_for_backward(u, t_initial, u_final, t_final, u_stack)
+        return u_final
+
+    @staticmethod
+    def backward(ctx, grad_output):
+        u_initial, t_initial, u_final, t_final, u_stack = ctx.saved_tensors
+        f = ctx.f
+        delays = ctx.delays
+        trajectory = ctx.trajectory
+        
+        # Adjoint state initialization
+        adjoint = grad_output.clone()
+        adjoint_trajectory = {float(t_final): adjoint.clone()}
+        
+        # Adjoint ODE system (backward in time)
+        def adjoint_ode(t, a):
+            # Get current state and delayed states
+            t_float = float(t)
+            u_t = trajectory[t_float]
+            delayed_states = [trajectory.get(max(0, t_float - d.item()), ctx.history(t - d)) 
+                             for d in delays]
+            
+            # Compute vector-Jacobian products
+            with torch.enable_grad():
+                u_t = u_t.requires_grad_(True)
+                delayed_states = [s.requires_grad_(True) for s in delayed_states]
+                f_val = f(t, u_t, *delayed_states)
+                
+                # Current time derivative
+                vjp_u, *vjp_delays = torch.autograd.grad(
+                    f_val, [u_t] + delayed_states, -a, 
+                    retain_graph=True, allow_unused=True
+                )
+            
+            # Sum contributions from delays
+            dadt = vjp_u if vjp_u is not None else 0
+            for d, vjp_d in zip(delays, vjp_delays):
+                if vjp_d is not None:
+                    target_time = t + d.item()
+                    if target_time in adjoint_trajectory:
+                        adjoint_trajectory[target_time] = adjoint_trajectory.get(target_time, 0) + vjp_d
+            
+            return dadt
+
+        # Backward integration
+        with torch.no_grad():
+            adjoint_initial = ctx.integrator.integrate(
+                adjoint_ode, t_final, t_initial, adjoint, ctx.options
+            )
+        
+        return None, None, None, None, adjoint_initial, None
+
+    @staticmethod
+    def _get_delayed(t, current, trajectory):
+        return [trajectory.get(max(0, float(t) - d.item()), ctx.history(t - d)) 
+                for d in ctx.delays]
+
+
