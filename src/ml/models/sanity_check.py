@@ -5,7 +5,6 @@ from parameters.parameter import DefaultParameters
 from models.interface import NetInterface
 from lightning.pytorch import LightningModule
 
-from models.adjoint.adjoint import BasicAdjointMethod
 from models.adjoint.integrator import BasicIntegrator
 
 class Parameters(DefaultParameters): # default parameters for the model
@@ -28,7 +27,7 @@ class Network(NetInterface, LightningModule):
         
         self.time = torch.randn(1) * 0.0
 
-        self.adjoint = BasicIntegrator(BasicAdjointMethod, method='euler', tol=1e-3, n_steps=10)
+        self.adjoint = FixedIntegrator('BasicAdjointMethod', method='euler', tol=1e-3, n_steps=10)
 
         self.save_hyperparameters() # save hyper-parameters to self.hparams (auto-logged by W&B)
 

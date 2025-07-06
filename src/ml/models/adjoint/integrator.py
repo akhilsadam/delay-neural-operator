@@ -1,6 +1,8 @@
 import torch
 import torch.nn as nn
 
+from models.adjoint.adjoint import adjoints#, adjoint_arg_types
+
 class Integrator:
     @staticmethod
     def roll(u_update_vars, u_vars):
@@ -52,13 +54,12 @@ def rk4(f, t, t_final, n_steps, u):  # TODO fix (generated code)
 
     return u
 
-class BasicIntegrator(nn.Module): # that is, not differentiable
-    def __init__(self, adjoint_method, method='euler', tol=1e-3, n_steps=10):
+class FixedIntegrator(nn.Module): # that is, not differentiable
+    def __init__(self, adjoint_method, method='euler', n_steps=10):
         super().__init__()
         self.method = method
-        self.tol = tol
         self.n_steps = n_steps
-        self.adjoint_method = adjoint_method
+        self.adjoint_method = adjoints[adjoint_method]
         
     def forward(self, f, t_initial, t_final, u, options={}):
         u.requires_grad_()
@@ -67,7 +68,7 @@ class BasicIntegrator(nn.Module): # that is, not differentiable
     def integrate(self, *args, **kwargs):
         return self.fixed_timestep_integrate(*args, **kwargs)
 
-    def fixed_timestep_integrate(self, f, t, t_final, u_vars, options={}):
+    def fixed_timestep_integrate(self, f, t, dt, n_steps, u_vars, options={}):
         
         ### parse input
         save_history = options.get('save_history', False)
@@ -77,14 +78,11 @@ class BasicIntegrator(nn.Module): # that is, not differentiable
         ### integrator loop
         stepper = eval(self.method)
         
-        dt = t_final - t
-        h = dt / n_steps
-        
         for _ in range(n_steps):
             
             u_update_vars = stepper(f, t, u_vars, options)
             u_vars = Integrator.roll(u_update_vars, u_vars)  # update the timeseries
-            t = t + h
+            t = t + dt
             
             ### optional stuff
             if save_history: 
