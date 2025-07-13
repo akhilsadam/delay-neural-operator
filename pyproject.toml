@@ -1,4 +1,36 @@
-[ pyproject.toml]
+[project]
+name = "delay-neural-operator"
+version = "0.1.0"
+description = ""
+authors = [
+    {name = "Akhil Sadam", email = "sadam.akhil@gmail.com"}
+]
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "gitpython",
+    "logging",
+    "pyyaml",
+    "omegaconf",
+    "torch",
+    "lightning",
+    "wandb",
+    "numpy",
+    "pykeops",
+    "einops",
+    "matplotlib",
+    "ffmpeg-python",
+    "jpcm>=0.1.27",
+    "pytest",
+]
+
+[tool.poetry]
+packages = [{include = "delay-operator", from = "qg"}]
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
+
 
 [tool.pytest.ini_options]
 pythonpath = "src"

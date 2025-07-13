@@ -4,7 +4,7 @@ import torch
 import numpy as np
 from tqdm import tqdm
 from iox.load import load_data
-from draw.static_plot import mp4
+import jpcm.draw as draw
 
 current_path = os.path.dirname(os.path.abspath(__file__))
 cache_path = os.path.join(current_path, 'cache')
@@ -73,7 +73,7 @@ def delay_2d_data(param, run_path, w=256, T=25.0, R=0.8, c=0.2):
         
         np.save(delay_2d_path, y.cpu().numpy())
         
-        mp4(os.path.join(cache_path,'delay_2d_data.mp4'), y.permute(1,0,2,3,4).cpu().numpy(), triplet=True)
+        draw.mp4(os.path.join(cache_path,'delay_2d_data.mp4'), y.permute(1,0,2,3,4).cpu().numpy(), triplet=True)
         
         
         return y

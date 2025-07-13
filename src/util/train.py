@@ -166,6 +166,8 @@ def run(config: DictConfig):
         
         # Finalize version info
         version_manager.finalize_run_info(run_path, config)
+        
+    wandb.finish()
 
 # ----------------------------
 # Entry Point

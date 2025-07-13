@@ -1,0 +1,32 @@
+gitpython
+logging
+pyyaml
+omegaconf
+
+torch
+lightning
+wandb
+numpy
+pykeops
+einops
+matplotlib
+ffmpeg-python
+jpcm
+pytest
+
+
+#--extra-index-url https://download.pytorch.org/whl/cu118 # for older drivers on mseas cluster...
+
+
+# jinja2
+# schema
+# gputil
+
+# h5py
+# holoviews
+# jupyter-bokeh
+# numba
+# opencv-python
+
+# mpld3
+# plotly
