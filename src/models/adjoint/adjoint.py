@@ -128,7 +128,7 @@ class DiscreteMZAdjointMethod(torch.autograd.Function):
 
     @staticmethod
     def backward(ctx, grad_output):
-        u_initial, t_initial, u = ctx.saved_tensors
+        u_initial, t_initial, u_fwd = ctx.saved_tensors
         dt = ctx.dt  # time step size   
         n_steps = ctx.n_steps  # number of steps     
         options = ctx.options
@@ -142,8 +142,8 @@ class DiscreteMZAdjointMethod(torch.autograd.Function):
         t = t_initial + dt * n_steps
         
                                         
-        adjoint = grad_output
-        print(adjoint.shape)
+        adjoint = grad_output[:,-1:,...] # last time step gradient, since we only support a final time-loss
+        # print(f"adjoint shape: {adjoint.shape}, u shape: {u.shape}, t_initial: {t_initial}, dt: {dt}, n_steps: {n_steps}")
         
         def _derivatives(t, args, accumulator=None):
             u, adjoint = args
@@ -162,6 +162,8 @@ class DiscreteMZAdjointMethod(torch.autograd.Function):
                 d_adjoint_dt = accumulator[1].accumulate(adjoint_f_grad_u) # - adjoint * f_grad_u
                 d_u_dt = f_u
                 
+                # print(f"shapes in _derivatives: d_u_dt: {d_u_dt.shape}, d_adjoint_dt: {d_adjoint_dt.shape}")
+                
             return d_u_dt, d_adjoint_dt
 
         
@@ -174,7 +176,7 @@ class DiscreteMZAdjointMethod(torch.autograd.Function):
             u_prev, adjoint_prev = integrator.fixed_timestep_integrate(derivatives, t, -dt, _steps, [u, adjoint], options)
             updated_args = u_prev, adjoint_prev
                         
-            return updated_args
+            return updated_args[0], accumulator[1].last_adjoint()
         
         # TODO implement the proper outer integration?
         # below cheap sample-hold integration that skips outer loop

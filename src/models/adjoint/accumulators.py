@@ -43,15 +43,21 @@ class AdjointAccumulator:
     
     def accumulate(self, adjoint_f_grad_u):
         if self.stack is None:
-            self.stack = adjoint_f_grad_u[:,None,...] # B, adjoint_f_grad_u [kitkat bar] start time, 
+            self.stack = adjoint_f_grad_u[:,None,...] # B, adjoint_f_grad_u [kitkat bar] start time, t
         else:
-            self.stack = torch.cat((self.stack[:,-k+1:,...], adjoint_f_grad_u), dim=1)
+            self.stack = torch.cat((self.stack[:,-self.k+1:,...], adjoint_f_grad_u[:,None,...]), dim=1)
             
         return self.get_stack()
         
     def get_stack(self):
         # select out the diagonal elements
+        # print(f"stack shape: {self.stack.shape}")
         diag = torch.diagonal(self.stack, dim1=1, dim2=2)  # B, k, C, ...
-        return diag.sum(dim=1, keepdim=True)  # sum over the k dimension and return dummy time: B, T=1, C, ...
+        # print(f"diag shape: {diag.shape}")
+        return (diag[:,None,:,...,0])  # return dummy time: B, T=1, C, ...
         
-        
+    def last_adjoint(self):
+        if self.stack is None:
+            return None
+        return self.stack[:,-1,...]    
+    
