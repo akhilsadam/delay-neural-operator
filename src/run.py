@@ -1,0 +1,35 @@
+from util.train import RootConfig
+from mura import lightning_run as run
+
+
+
+config = RootConfig()
+config.logging.project = "qg-delay-neural-operator"
+config.data.dataset = "decaying_qg_turbulence"
+
+config.data.num_workers = 7
+config.data.train_memory_length = 1
+config.data.train_predict_length = 1
+config.data.test_memory_length = 1
+config.data.test_predict_length = 1
+config.logging.run_name = "simple_closure"
+config.logging.task_name = "qg-nODE"
+config.model.name = "simple_node"
+
+config.model.learning_rate = 1e-3
+config.data.batch_size = 16
+config.trainer.max_steps = 400
+
+config.model.sim_time = 60
+config.model.sim_batch = 8
+
+config.model.model_steps = 10
+config.model.sim_steps = 1000
+config.model.dt = 1e-3
+
+config.model.img_size = 512
+config.model.n_layers = 2
+config.model.lift_channels = 16
+config.model.activation = 'leaky'
+
+run(config)

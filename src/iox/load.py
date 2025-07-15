@@ -114,7 +114,7 @@ def load_data(folder, **kwargs):
     
     fkwargs = filter_kwargs(kwargs, DataLoader)
     
-    _loaders = [DataLoader(data, **fkwargs, shuffle=shuffle, pin_memory=True, collate_fn=collate_fn) for data, shuffle in zip(datasets, [True, False, False])]
+    _loaders = [DataLoader(data, **fkwargs, shuffle=shuffle, pin_memory=True, collate_fn=collate_fn) for data, shuffle in zip(datasets, [True, True, False])]
     logger.info('dataloaders created')
     return _loaders, [d.shape() for d in datasets], datasets
     

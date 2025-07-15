@@ -12,7 +12,7 @@ os.makedirs(cache_path, exist_ok=True)
 
 delay_2d_path = os.path.join(cache_path, 'delay_2d_data.npy')
 
-def delay_2d_data(param, run_path, w=256, T=25.0, R=0.8, c=0.2):
+def delay_2d_data(param, dataloader_kwargs, run_path, w=256, T=25.0, R=0.8, c=0.2):
     def generate_data():
 
         # Define the domain
@@ -89,5 +89,5 @@ def delay_2d_data(param, run_path, w=256, T=25.0, R=0.8, c=0.2):
     data = y[:, :nt//3,...], y[:, nt//3:2*nt//3, ...], y[:, 2*nt//3:,...]
     print(data[0].shape, data[1].shape, data[2].shape)
     
-    return load_data(data, **param)
+    return load_data(data, **dataloader_kwargs)
     

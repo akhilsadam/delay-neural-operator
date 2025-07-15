@@ -27,7 +27,7 @@ class Network(NetInterface, LightningModule):
 
         self.adjoint = FixedIntegrator('BasicAdjointMethod', method='euler')
 
-        self.save_hyperparameters() # save hyper-parameters to self.hparams (auto-logged by W&B)
+        # self.save_hyperparameters() # save hyper-parameters to self.hparams (auto-logged by W&B)
 
     def f(self, t, u):
         

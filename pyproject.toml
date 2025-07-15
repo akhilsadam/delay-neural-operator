@@ -22,10 +22,8 @@ dependencies = [
     "ffmpeg-python",
     "jpcm>=0.1.27",
     "pytest",
+    "mura>=0.2.4",
 ]
-
-[tool.poetry]
-packages = [{include = "delay-operator", from = "qg"}]
 
 [build-system]
 requires = ["poetry-core>=2.0.0,<3.0.0"]

@@ -3,7 +3,7 @@ import os
 import torch
 from iox.load import load_data
 
-def viscous_burgers_1d_data(param, run_path, Re=1000, T=6.0):
+def viscous_burgers_1d_data(param, dataloader_kwargs, run_path, Re=1000, T=6.0):
     import numpy as np
 
     # Define the domain
@@ -45,5 +45,5 @@ def viscous_burgers_1d_data(param, run_path, Re=1000, T=6.0):
     data = y[None, :nt//3, None, :], y[None, nt//3:2*nt//3, None, :], y[None, 2*nt//3:, None, :]
     print(data[0].shape, data[1].shape, data[2].shape)
     
-    return load_data(data, **param)
+    return load_data(data, **dataloader_kwargs)
     

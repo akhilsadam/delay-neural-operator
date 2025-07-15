@@ -1,8 +1,8 @@
 install-w-venv:
-	uv run --with  -- python -c "import qg"
+	uv run delay-neural-operator
 
 install:
-	uv run --no-project -- python -c "import qg"
+	uv pip install -e .
 
 test:
 	python3 -m pytest

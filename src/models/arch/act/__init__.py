@@ -5,5 +5,6 @@ act={
     'sine': Sine,
     'add_sine': AddSine,
     'relu': nn.ReLU,
+    'leaky': nn.LeakyReLU,
     'none': nn.Identity,
 }

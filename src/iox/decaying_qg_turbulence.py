@@ -1,0 +1,50 @@
+# from functools import lru_cache
+import os
+import torch
+import numpy as np
+from tqdm import tqdm
+from iox.load import load_data
+import jpcm.draw as draw
+
+current_path = os.path.dirname(os.path.abspath(__file__))
+cache_path = os.path.join(current_path, 'cache')
+os.makedirs(cache_path, exist_ok=True)
+
+save_path = os.path.join(cache_path, 'decaying_qg_turbulence_data.npy')
+
+def decaying_qg_turbulence_data(param, dataloader_kwargs, run_path):
+    def generate_data():
+        
+        from qg import config, QG
+
+
+        _config = config()
+        _config.logging.task_name = "data_generation_decaying_qg_turbulence"
+        _config.logging.run_name = ""
+        _config.forcing = None
+        _config.grid.Nx = param.img_size
+        _config.grid.Ny = param.img_size
+        _config.time.dt = param.dt
+        _config.time.save_rate = param.sim_steps
+        _config.time.T = param.sim_time
+        _config.ic.n_batch = param.sim_batch
+        
+        qg = QG(_config)
+        y = qg.solve(save_path=cache_path, name='decaying_qg_turbulence_data')[:,:,0:1,...] # only vorticity
+                
+        return y
+        
+        
+    if not os.path.exists(save_path):
+        y = generate_data()
+    else:
+        y = torch.from_numpy(np.load(save_path)).to(torch.float32)[:,:,0:1,...] # only vorticity
+    
+    
+    y = y.to(torch.float32)  # Convert to torch tensor
+    nt = y.shape[1]  # Number of time steps
+    data = y[:, :nt//3,...], y[:, nt//3:2*nt//3, ...], y[:, 2*nt//3:,...]
+    print(data[0].shape, data[1].shape, data[2].shape)
+    
+    return load_data(data, **dataloader_kwargs)
+    

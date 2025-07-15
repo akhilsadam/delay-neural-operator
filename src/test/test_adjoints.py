@@ -1,14 +1,15 @@
 import pytest
 import torch
 import logging
-from omegaconf import OmegaConf
 
-from util.train import *
+from util.train import RootConfig
+from mura import lightning_run as run
 
 logger = logging.getLogger(__name__)
 
 def test_node_viscous_burgers_1d_data():
     config = RootConfig()
+    config.logging.project = "pytest-delay-neural-operator"
     config.model.name = "adjoint_node_viscous_burgers"
     config.model.learning_rate = 1e-2
     config.data.dataset = "viscous_burgers_1d_data"
@@ -27,6 +28,7 @@ def test_node_viscous_burgers_1d_data():
 
 def test_ndde_discrete_delay2d():
     config = RootConfig()
+    config.logging.project = "pytest-delay-neural-operator"
     config.model.name = "adjoint_ndde_delay2d"
     config.model.learning_rate = 1e-2
     config.data.dataset = "delay_2d_data"

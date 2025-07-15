@@ -26,7 +26,7 @@ class Network(NetInterface, LightningModule):
 
         self.adjoint = FixedIntegrator('DiscreteMZAdjointMethod', method='euler')
 
-        self.save_hyperparameters() # save hyper-parameters to self.hparams (auto-logged by W&B)
+        # self.save_hyperparameters() # save hyper-parameters to self.hparams (auto-logged by W&B)
 
     def f(self, t, u_stack):
         u = u_stack[:,-1:,...]  # Get the last time step
