@@ -1,4 +1,4 @@
-import h5py
+# import h5py
 import torch
 from torch.utils.data import Dataset, DataLoader
 import numpy as np
@@ -75,22 +75,22 @@ class Normalize():
         return TimeSeriesDataset(x, memory_length, predict_length)  
     
 
-def load_h5(filepath, **kwargs):
-    with h5py.File(filepath, 'r') as file:
-        data = torch.from_numpy(np.array(list(file['fields']))) #.to(device) # N C H W
-    return data
+# def load_h5(filepath, **kwargs):
+#     with h5py.File(filepath, 'r') as file:
+#         data = torch.from_numpy(np.array(list(file['fields']))) #.to(device) # N C H W
+#     return data
 
 def load_npy(filepath, **kwargs):
     data = torch.from_numpy(np.load(filepath)).to(torch.float32) #.to(device) # N C H W
     return data
     
 def load_data(folder, **kwargs):
-    if os.path.exists(f'{folder}train.h5'):
-        logger.info(f'Loading data from {folder}')
-        _train = load_h5(f'{folder}train.h5')
-        _test = load_h5(f'{folder}test.h5')
-        _infer = load_h5(f'{folder}infer.h5')
-    elif os.path.exists(f'{folder}train.npy'):
+    # if os.path.exists(f'{folder}train.h5'):
+    #     logger.info(f'Loading data from {folder}')
+    #     _train = load_h5(f'{folder}train.h5')
+    #     _test = load_h5(f'{folder}test.h5')
+    #     _infer = load_h5(f'{folder}infer.h5')
+    if os.path.exists(f'{folder}train.npy'):
         logger.info(f'Loading data from {folder}')
         _train = load_npy(f'{folder}train.npy')
         _test = load_npy(f'{folder}test.npy')
