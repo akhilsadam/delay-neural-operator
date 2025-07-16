@@ -39,7 +39,9 @@ class Conv2d(torch.nn.Module): # nn.Conv2d but block multiplication: each block 
                                      groups=groups,
                                      bias=bias,
                                      device=device,
-                                     dtype=dtype)
+                                     dtype=dtype,
+                                     padding='same',
+                                     padding_mode='circular')
         
         if in_channels >= out_channels:
             assert in_channels % out_channels == 0, "in_channels must be divisible by out_channels for skip"

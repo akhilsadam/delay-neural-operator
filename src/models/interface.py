@@ -8,10 +8,11 @@ from tqdm import tqdm
 import models.loss as losses
 
 class NetInterface(LightningModule):
-    def __init__(self, param):
+    def __init__(self, config):
         """method used to define our model parameters"""
         super().__init__()
-        self.param = param
+        self.param = config.model
+        self.config = config
         
         # find loss
         if isinstance(param.crit,tuple):
@@ -20,11 +21,40 @@ class NetInterface(LightningModule):
             self.param.vcrit = losses.loss_types[param.vcrit[0]](param.vcrit[1])
 
     def training_step(self, batch, batch_idx):
-        x, y = batch
+        
+        if self.param.ar_training:
+            x, y_all = batch
+            y = y_all[:,:self.param.predict_length,...]
+        else:
+            x, y = batch
+            
         y_hat = self(x)
-        loss = self.param.crit(y_hat, y) / self.param.vcrit(y, torch.mean(y, dim=tuple(list(range(2,len(x.shape)))), keepdim=True).expand_as(y))
+        scale = / self.param.vcrit(y, torch.mean(y, dim=tuple(list(range(2,len(x.shape)))), keepdim=True).expand_as(y))
+        loss = self.param.crit(y_hat, y) / scale
         # Log loss and metric
         self.log("train_loss", loss.item(), on_step=True, on_epoch=False, prog_bar=True)
+        
+        
+        if self.param.ar_training and batch_idx % self.param.train_ar_freq ==0 :
+            # now repeat self.param.train_ar_predict_steps
+            predict = self.param.predict_length
+            memory = self.param.memory_length
+            
+            ar_loss = 0.0
+            for i in range(self.param.train_ar_predict_steps):
+                y_hat = self(x)
+                y_true = y_all[:,i*predict:(i+1)*predict,...]
+                ar_loss = ar_loss + self.param.crit(y_hat, y_true) / scale
+                                
+                                
+                if memory == predict:
+                    x = y_hat
+                else:
+                    x = torch.cat([x[:,-(memory-predict):,...],y_hat], dim=1)  # append prediction to input sequence in time
+        
+            self.log("autoregressive_train_loss", ar_loss.item(), on_step=True, on_epoch=False, prog_bar=True)
+            loss = loss + ar_loss
+
         return loss
 
     def validation_step(self, batch, batch_idx):
@@ -48,12 +78,12 @@ class NetInterface(LightningModule):
             return torch.stack([y, y_hat, y_hat_base, y_hat - y, y_hat - y_hat_base], dim=2)
         return torch.stack([y, y_hat, y_hat - y, y_hat - x[:,-1:,...]], dim=2) # B T Y C H W
     
-    def ar_predict(self, full_seq, config):
-        memory = config.data.test_memory_length
-        predict = config.data.test_predict_length
+    def ar_predict(self, full_seq):
+        memory = self.param.memory_length
+        predict = self.param.predict_length
         assert memory >= predict 
         
-        B = config.data.batch_size
+        B = self.config.data.batch_size
         full_seq = full_seq[:B]
         full_seq = full_seq.to(self.device)  # ensure full_seq is on the correct device
         
@@ -70,7 +100,7 @@ class NetInterface(LightningModule):
                 if memory == predict:
                     x = y[:,:,1,...]
                 else:
-                    x = torch.cat([x[:,-(memory+predict):,...],y[:,:,1, ...]], dim=1)  # append prediction to input sequence in time
+                    x = torch.cat([x[:,-(memory-predict):,...],y[:,:,1, ...]], dim=1)  # append prediction to input sequence in time
                 x_data = full_seq[:, i+memory:i+memory+predict, ...]  # update data to match
                 
                 y[y.isnan()] = 0

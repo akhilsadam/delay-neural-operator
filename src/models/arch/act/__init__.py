@@ -6,5 +6,6 @@ act={
     'add_sine': AddSine,
     'relu': nn.ReLU,
     'leaky': nn.LeakyReLU,
+    'gelu': lambda *args: nn.GELU(approximate='tanh'),
     'none': nn.Identity,
 }
