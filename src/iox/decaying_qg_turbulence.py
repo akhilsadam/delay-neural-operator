@@ -24,6 +24,7 @@ def decaying_qg_turbulence_data(param, dataloader_kwargs, run_path):
         _config.forcing = None
         _config.grid.Nx = param.img_size
         _config.grid.Ny = param.img_size
+        _config.ic.wavenumbers = param.data_wavenumbers
         _config.time.dt = param.dt
         _config.time.save_rate = param.sim_steps
         _config.time.T = param.sim_time
@@ -43,7 +44,7 @@ def decaying_qg_turbulence_data(param, dataloader_kwargs, run_path):
     
     y = y.to(torch.float32)  # Convert to torch tensor
     nt = y.shape[1]  # Number of time steps
-    data = y[:, :nt//3,...], y[:, nt//3:2*nt//3, ...], y[:, 2*nt//3:,...]
+    data = y[:, :nt//3,...], y[:, nt//3:2*nt//3, ...], y[:, nt//3:,...]
     print(data[0].shape, data[1].shape, data[2].shape)
     
     return load_data(data, **dataloader_kwargs)

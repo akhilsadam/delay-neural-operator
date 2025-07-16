@@ -3,6 +3,8 @@ import torch.nn as nn
 from torch.optim import Adam
 from lightning.pytorch import LightningModule
 
+from tqdm import tqdm
+
 import models.loss as losses
 
 class NetInterface(LightningModule):
@@ -22,7 +24,7 @@ class NetInterface(LightningModule):
         y_hat = self(x)
         loss = self.param.crit(y_hat, y) / self.param.vcrit(y, torch.mean(y, dim=tuple(list(range(2,len(x.shape)))), keepdim=True).expand_as(y))
         # Log loss and metric
-        self.log("train_loss", loss.item(), on_step=True, on_epoch=False)
+        self.log("train_loss", loss.item(), on_step=True, on_epoch=False, prog_bar=True)
         return loss
 
     def validation_step(self, batch, batch_idx):
@@ -31,13 +33,50 @@ class NetInterface(LightningModule):
         # print(y_hat.shape, y.shape, x.shape)
         loss = self.param.vcrit(y_hat, y) / self.param.vcrit(y, torch.mean(y, dim=tuple(list(range(2,len(x.shape)))), keepdim=True).expand_as(y))
         # Log loss and metric
-        self.log("valid_loss", loss.item(), on_step=True, on_epoch=False)
+        self.log("valid_loss", loss.item(), on_step=True, on_epoch=False, prog_bar=True)
         return torch.stack([y_hat - y, y], dim=1)
     
     def predict_step(self, batch, batch_idx, dataloader_idx=0):
         x, y = batch
         y_hat = self(x)
-        return torch.stack([y_hat - y, y], dim=1)
+        if hasattr(self, 'unclosed'):
+            y_hat_base = self.unclosed(x)
+            return torch.stack([y, y_hat, y_hat_base, y_hat - y, y_hat - y_hat_base], dim=2)
+        return torch.stack([y, y_hat, y_hat - y, y_hat - y[:,-1:,...]], dim=2) # B T Y C H W
+    
+    def ar_predict(self, full_seq, config):
+        memory = config.data.test_memory_length
+        predict = config.data.test_predict_length
+        assert memory >= predict 
+        
+        B = config.data.batch_size
+        full_seq = full_seq[:B]
+        full_seq = full_seq.to(self.device)  # ensure full_seq is on the correct device
+        
+        with torch.no_grad():
+            x = full_seq[:, :memory, ...]
+            x_data = full_seq[:, memory:memory+predict, ...]  # data to match
+            pred_seq = []
+            self.eval()
+            
+            
+            for i in tqdm(range(0, full_seq.shape[1]-memory-predict+1, predict)):
+                y = self.predict_step((x, x_data), i, 0)
+                
+                if memory == predict:
+                    x = y[:,:,1,...]
+                else:
+                    x = torch.cat([x[:,-(memory+predict):,...],y[:,:,1, ...]], dim=1)  # append prediction to input sequence in time
+                x_data = full_seq[:, i+memory:i+memory+predict, ...]  # update data to match
+                
+                y[y.isnan()] = 0
+                y[y.isinf()] = 0
+                pred_seq.append(y)
+                
+                torch.cuda.empty_cache()
+        
+            pred_seq = torch.cat(pred_seq, dim=1) # cat in time, B T Y C H W
+        return pred_seq 
 
     def configure_optimizers(self):
         """defines model optimizer"""

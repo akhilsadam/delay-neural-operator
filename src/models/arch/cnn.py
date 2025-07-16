@@ -84,5 +84,6 @@ class PixelCNN(nn.Module):
         
         
         
-            
+def stabilize(x, amplitude=10):
+    return torch.clamp(x, -amplitude, amplitude)
     
