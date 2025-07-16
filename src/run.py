@@ -19,6 +19,7 @@ config.model.name = "simple_node"
 config.model.learning_rate = 1e-3
 config.data.batch_size = 16
 config.trainer.max_steps = 400
+config.trainer.devices = 4
 
 config.model.sim_time = 60
 config.model.sim_batch = 8
@@ -31,5 +32,7 @@ config.model.img_size = 512
 config.model.n_layers = 2
 config.model.lift_channels = 16
 config.model.activation = 'leaky'
+config.model.fno_modes = 16
+config.model.fno_depth = 6
 
 run(config)
