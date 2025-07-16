@@ -95,6 +95,56 @@ class FNO2D(nn.Module):
     def forward(self,x):
         return self.model(x) + x
 
+# https://arxiv.org/abs/2306.10619
+class FNOBlock(nn.Module):
+    def __init__(self, channels, modes1, modes2):
+        super().__init__()
+        self.spectral_conv = SpectralConv2d(channels, channels, modes1, modes2)
+        self.conv = Conv2d(channels, channels, kernel_size=1)
+        # self.norm = nn.InstanceNorm2d(channels)
+        
+    def forward(self, x):
+        # Spectral path
+        x_spec = self.spectral_conv(x)
+        # Spatial path
+        x_conv = self.conv(x)
+        # Combine and activate
+        return F.gelu(x_spec + x_conv)
+
+class FNO2D(nn.Module):
+    def __init__(self, input_channels, output_channels,
+                 hidden_channels=32, modes1=16, modes2=16, depth=4):
+        super().__init__()
+        self.in_channels = input_channels
+        self.out_channels = output_channels
+        
+        # Input projection (handles BTCHW format)
+        lift = nn.Conv2d(input_channels, hidden_channels, kernel_size=7, padding='same', padding_mode='circular')
+        
+        # Fourier neural operator blocks
+        fno_blocks = [
+            FNOBlock(hidden_channels, modes1, modes2) 
+            for _ in range(depth)
+        ]
+        
+        # Output projection
+        project = [
+            nn.Conv2d(hidden_channels, hidden_channels * 4, kernel_size=1),
+            nn.GELU(),
+            nn.Conv2d(hidden_channels * 4, output_channels, kernel_size=1)
+        ]
+        
+        self.fwd = nn.Sequential(
+            lift,
+            *fno_blocks,
+            *project
+        )
+        
+        self.model = time_vmap(self.fwd)
+        
+    def forward(self,x):
+        return self.model(x) + x
+
 # Example usage
 if __name__ == "__main__":
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
