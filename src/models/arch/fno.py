@@ -69,7 +69,7 @@ class FNO2D(nn.Module):
         self.out_channels = output_channels
         
         # Input projection (handles BTCHW format)
-        lift = nn.Conv2d(input_channels, hidden_channels, kernel_size=1)
+        lift = nn.Conv2d(input_channels, hidden_channels, kernel_size=7, padding='same', padding_mode='circular')
         
         # Fourier neural operator blocks
         fno_blocks = [
@@ -84,16 +84,16 @@ class FNO2D(nn.Module):
             nn.Conv2d(hidden_channels * 4, output_channels, kernel_size=1)
         ]
         
-        self.fwd = nn.Sequential([
+        self.fwd = nn.Sequential(
             lift,
             *fno_blocks,
             *project
-        ])
+        )
         
         self.model = time_vmap(self.fwd)
         
     def forward(self,x):
-        return self.model(x)
+        return self.model(x) + x
 
 # Example usage
 if __name__ == "__main__":

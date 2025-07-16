@@ -2,7 +2,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from act import act as activation_functions
+from .act import act as activation_functions
 
 
 

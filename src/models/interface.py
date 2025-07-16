@@ -31,9 +31,13 @@ class NetInterface(LightningModule):
         x, y = batch
         y_hat = self(x)
         # print(y_hat.shape, y.shape, x.shape)
-        loss = self.param.vcrit(y_hat, y) / self.param.vcrit(y, torch.mean(y, dim=tuple(list(range(2,len(x.shape)))), keepdim=True).expand_as(y))
+        loss = self.param.vcrit(y_hat, y) 
+        vloss = loss / self.param.vcrit(y, torch.mean(y, dim=tuple(list(range(2,len(x.shape)))), keepdim=True).expand_as(y))
+        oloss = loss / self.param.vcrit(y, x[:,-1:,...].expand_as(y))
         # Log loss and metric
-        self.log("valid_loss", loss.item(), on_step=True, on_epoch=False, prog_bar=True)
+        self.log("valid_loss", vloss.item(), on_step=True, on_epoch=False, prog_bar=True)
+        self.log("persistence_loss", oloss.item(), on_step=True, on_epoch=False, prog_bar=True)
+        
         return torch.stack([y_hat - y, y], dim=1)
     
     def predict_step(self, batch, batch_idx, dataloader_idx=0):
@@ -42,7 +46,7 @@ class NetInterface(LightningModule):
         if hasattr(self, 'unclosed'):
             y_hat_base = self.unclosed(x)
             return torch.stack([y, y_hat, y_hat_base, y_hat - y, y_hat - y_hat_base], dim=2)
-        return torch.stack([y, y_hat, y_hat - y, y_hat - y[:,-1:,...]], dim=2) # B T Y C H W
+        return torch.stack([y, y_hat, y_hat - y, y_hat - x[:,-1:,...]], dim=2) # B T Y C H W
     
     def ar_predict(self, full_seq, config):
         memory = config.data.test_memory_length

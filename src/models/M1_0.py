@@ -45,8 +45,5 @@ class Network(NetInterface, LightningModule):
 
     def forward(self, u):
         # batch, seq, channels, x y
-        
-        
 
-
-        return u
+        return self.fno(u)

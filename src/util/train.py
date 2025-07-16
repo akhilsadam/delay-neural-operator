@@ -42,7 +42,7 @@ class TrainerConfig:
     devices: int = 1
     accelerator: str = "auto"
     strategy: str = ""  # or "ddp", "deepspeed", "fsdp"
-    precision: str = "16-mixed"
+    precision: str = "32"
 
 @design
 class LoggingConfig:
