@@ -24,23 +24,25 @@ class ModelConfig:
 class DataConfig:
     dataset_path: str = "./data"
     batch_size: int = 16
+    val_batch_size: int = 1
     num_workers: int = 8
+    downsample_factor: int = 1
     train_memory_length: int = 1
     train_predict_length: int = 1
     test_memory_length: int = 1
     test_predict_length: int = 1
-    test_image_size: int = 64
-    train_image_size: int = 64
     # augmentations: bool = False
 
 @design
 class TrainerConfig:
     max_steps: int = 10000
-    save_freq: int = 1000
+    log_freq: int = 1
+    val_freq: int = 4 # steps
+    save_freq: int = 400 # steps
     devices: int = 1
     accelerator: str = "auto"
     strategy: str = ""  # or "ddp", "deepspeed", "fsdp"
-    # precision: str = "16-mixed"
+    precision: str = "16-mixed"
 
 @design
 class LoggingConfig:

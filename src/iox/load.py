@@ -27,10 +27,11 @@ def collate_fn(batch):
       ]
 
 class TimeSeriesDataset(Dataset):
-    def __init__(self, data, memory_length, predict_length):
+    def __init__(self, data, memory_length, predict_length, downsample_factor=1):
         self.data = data
         self.memory_length = memory_length
         self.predict_length = predict_length
+        self.downsample_factor = downsample_factor
         
         self.t_len = self.data.shape[1] - self.memory_length - self.predict_length
         
@@ -43,8 +44,20 @@ class TimeSeriesDataset(Dataset):
         b = _idx // self.t_len
         idx = _idx % self.t_len
 
-        x = self.data[b,idx:idx + self.memory_length]
-        y = self.data[b,idx + self.memory_length: idx + self.memory_length + self.predict_length]
+        widths = self.data.shape[3:] # skip batch, time, and channel
+        chan = self.data.shape[2]
+        dwidths = [w//self.downsample_factor for w in widths]
+        rand_start = [torch.randint(0, w-dw+1,(1,)).item() for w, dw in zip(widths, dwidths)]
+        _slices = [slice(_start, _start + dw) for _start, dw in zip(rand_start, dwidths)]
+        
+        input_slices = [slice(b,b+1), slice(idx, idx + self.memory_length),slice(0,chan), *_slices]
+        output_slices = [slice(b,b+1), slice(idx + self.memory_length, idx + self.memory_length + self.predict_length),slice(0,chan), *_slices]
+        
+
+        x = self.data[input_slices][0,...]  # memory length
+        y = self.data[output_slices][0,...]  # predict length
+        
+        # print(x.shape, y.shape)
         
         return {'memory':x, 'predict': y}
     
@@ -64,16 +77,17 @@ class Normalize():
             - torch.amin(data, dim=(0,1,*pos_args), keepdim=True)
             
         assert torch.all(self.range > 0), 'range must be positive'
-    
+        
+
     def __call__(self, x, mode):
         
         memory_length = self.kwargs.get(f'{mode}_memory_length', default_memory_length)
         predict_length = self.kwargs.get(f'{mode}_predict_length', default_predict_length)
+        downsample_factor = 1 if mode == 'test' else self.kwargs.get('downsample_factor', 1)
         logger.info(f'Normalizing {mode} data with memory length {memory_length} and predict length {predict_length}')
 
         # return TimeSeriesDataset((x - self.mean) / (self.range), memory_length, predict_length)
-        return TimeSeriesDataset(x, memory_length, predict_length)  
-    
+        return TimeSeriesDataset(x, memory_length, predict_length, downsample_factor=downsample_factor)  
 
 # def load_h5(filepath, **kwargs):
 #     with h5py.File(filepath, 'r') as file:
@@ -107,14 +121,17 @@ def load_data(folder, **kwargs):
     norm = Normalize(_train, **kwargs)
     logger.info(f'Mean: {norm.mean}, Range: {norm.range}')
     train = norm(_train, 'train')
-    test = norm(_test, 'test')
-    infer = norm(_infer, 'test')
+    test = norm(_test, 'train')
+    infer = norm(_infer, 'test')  # infer is treated as test data for normalization
     datasets = [train, test, infer]
     logger.info('normalization complete')
     
     fkwargs = filter_kwargs(kwargs, DataLoader)
     
     _loaders = [DataLoader(data, **fkwargs, shuffle=shuffle, pin_memory=True, collate_fn=collate_fn) for data, shuffle in zip(datasets, [True, True, False])]
+    
+    
+    
     logger.info('dataloaders created')
     return _loaders, [d.shape() for d in datasets], datasets
     
