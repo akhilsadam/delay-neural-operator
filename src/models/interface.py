@@ -36,6 +36,10 @@ class NetInterface(LightningModule):
         # Log loss and metric
         self.log("train_loss", loss.item(), on_step=True, on_epoch=False, prog_bar=True)
         
+        if hasattr(self, 'reconstruction_loss'):
+            reco_loss = self.reconstruction_loss(x)
+            self.log("ae_reco_loss", reco_loss.item(), on_step=True, on_epoch=False, prog_bar=True)
+            loss = loss + reco_loss
         
         if self.param.ar_training and batch_idx % self.param.train_ar_freq ==0 :
             # now repeat self.param.train_ar_predict_steps

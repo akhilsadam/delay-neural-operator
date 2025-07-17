@@ -28,6 +28,7 @@ class Conv2d(torch.nn.Module): # nn.Conv2d but block multiplication: each block 
         device=None,
         dtype=None,
         skip: bool = True,  # Whether to add a skip connection
+        activation = None
     ) -> None:
         super().__init__()
 
@@ -42,6 +43,11 @@ class Conv2d(torch.nn.Module): # nn.Conv2d but block multiplication: each block 
                                      dtype=dtype,
                                      padding='same',
                                      padding_mode='circular')
+        
+        if activation is not None:
+            self.act = activation_functions[activation]()
+        else:
+            self.act = None
         
         if in_channels >= out_channels:
             assert in_channels % out_channels == 0, "in_channels must be divisible by out_channels for skip"
@@ -60,6 +66,9 @@ class Conv2d(torch.nn.Module): # nn.Conv2d but block multiplication: each block 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         z = self._conv(x)
         
+        if self.act is not None:
+            z = self.act(z)
+        
         if self.skip:
             if self.downsample:
                 z = z + x.view(x.shape[0], self.out_channels, self.group_size, *x.shape[2:]).mean(dim=2)  # Average over the group dimension
@@ -70,24 +79,24 @@ class Conv2d(torch.nn.Module): # nn.Conv2d but block multiplication: each block 
 
 
 
-class ResBlock(nn.Module):
-    def __init__(self, in_channels, out_channels, kernel_size=3, stride=1, padding=1, groups=1, activation='leaky_relu'):
-        super(ResBlock, self).__init__()
-        self.process = nn.Sequential(
-            nn.Conv2d(in_channels, out_channels, kernel_size, stride=stride, padding=padding, groups=groups),
-            activation_functions[activation](),
-            Normalize(out_channels, scale=0.0, stride=stride)
-        )
+# class ResBlock(nn.Module):
+#     def __init__(self, in_channels, out_channels, kernel_size=3, stride=1, padding=1, groups=1, activation='leaky_relu'):
+#         super(ResBlock, self).__init__()
+#         self.process = nn.Sequential(
+#             nn.Conv2d(in_channels, out_channels, kernel_size, stride=stride, padding=padding, groups=groups),
+#             activation_functions[activation](),
+#             Normalize(out_channels, scale=0.0, stride=stride)
+#         )
 
-        if in_channels != out_channels or stride != 1:
-            self.shortcut = nn.Conv2d(in_channels, out_channels, kernel_size=1, stride=stride)
-        else:
-            self.shortcut = None
+#         if in_channels != out_channels or stride != 1:
+#             self.shortcut = nn.Conv2d(in_channels, out_channels, kernel_size=1, stride=stride)
+#         else:
+#             self.shortcut = None
 
-    def forward(self, x):
-        z = self.process(x)
-        residual = self.shortcut(x) if self.shortcut is not None else x
-        return z + residual
+#     def forward(self, x):
+#         z = self.process(x)
+#         residual = self.shortcut(x) if self.shortcut is not None else x
+#         return z + residual
     
 class PositionalEncoding(nn.Module):
     def __init__(self, channels, img_size):
@@ -154,41 +163,41 @@ class PositionalEncoding(nn.Module):
     def forward(self, x):
         return x  #+ self.positional_encoding * self.scale
 
-class Upsample(nn.Module):
-    def __init__(self, in_channels, out_channels, kernel_size=3, stride=1, padding=1, factor=2):
-        super(Upsample, self).__init__()
+# class Upsample(nn.Module):
+#     def __init__(self, in_channels, out_channels, kernel_size=3, stride=1, padding=1, factor=2):
+#         super(Upsample, self).__init__()
 
-        self.conv = nn.Conv2d(in_channels, out_channels * factor**2, kernel_size=kernel_size, stride=stride, padding=padding)
+#         self.conv = nn.Conv2d(in_channels, out_channels * factor**2, kernel_size=kernel_size, stride=stride, padding=padding)
 
-        self.in_channels = in_channels
-        self.out_channels = out_channels
-        self.factor = factor
-        assert out_channels * factor**2 % in_channels == 0, f"out_channels * factor**2 ({out_channels * factor**2}) must be divisible by in_channels ({in_channels})"
-        self.repeats = out_channels * factor**2 // in_channels
+#         self.in_channels = in_channels
+#         self.out_channels = out_channels
+#         self.factor = factor
+#         assert out_channels * factor**2 % in_channels == 0, f"out_channels * factor**2 ({out_channels * factor**2}) must be divisible by in_channels ({in_channels})"
+#         self.repeats = out_channels * factor**2 // in_channels
 
-    def forward(self, x):
-        z = self.conv(x) + x.repeat_interleave(self.repeats, dim=1) # conv w skip
-        return F.pixel_shuffle(z, self.factor)
+#     def forward(self, x):
+#         z = self.conv(x) + x.repeat_interleave(self.repeats, dim=1) # conv w skip
+#         return F.pixel_shuffle(z, self.factor)
     
-class Downsample(nn.Module):
-    def __init__(self, in_channels, out_channels, kernel_size=3, stride=1, padding=1, factor=2):
-        super(Downsample, self).__init__()
+# class Downsample(nn.Module):
+#     def __init__(self, in_channels, out_channels, kernel_size=3, stride=1, padding=1, factor=2):
+#         super(Downsample, self).__init__()
         
-        self.conv = nn.Conv2d(in_channels, out_channels // factor**2, kernel_size=kernel_size, stride=stride, padding=padding)
+#         self.conv = nn.Conv2d(in_channels, out_channels // factor**2, kernel_size=kernel_size, stride=stride, padding=padding)
 
-        self.in_channels = in_channels
-        self.out_channels = out_channels
-        self.factor = factor
-        assert out_channels % factor**2 == 0
-        assert in_channels * factor**2 % out_channels == 0
-        self.group_size = int(in_channels * factor**2 // out_channels)
+#         self.in_channels = in_channels
+#         self.out_channels = out_channels
+#         self.factor = factor
+#         assert out_channels % factor**2 == 0
+#         assert in_channels * factor**2 % out_channels == 0
+#         self.group_size = int(in_channels * factor**2 // out_channels)
 
-    def forward(self, x):
-        y = self.conv(x)
-        y = F.pixel_unshuffle(y, self.factor)
+#     def forward(self, x):
+#         y = self.conv(x)
+#         y = F.pixel_unshuffle(y, self.factor)
 
-        x = F.pixel_unshuffle(x, self.factor)
-        x = x.view(x.shape[0], self.out_channels, self.group_size, *x.shape[2:])
-        x = x.mean(dim=2)  # Average over the group dimension
+#         x = F.pixel_unshuffle(x, self.factor)
+#         x = x.view(x.shape[0], self.out_channels, self.group_size, *x.shape[2:])
+#         x = x.mean(dim=2)  # Average over the group dimension
 
-        return y + x  # Add the downsampled skip connection
+#         return y + x  # Add the downsampled skip connection
