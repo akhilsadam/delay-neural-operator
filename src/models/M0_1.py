@@ -12,12 +12,13 @@ from lightning.pytorch import LightningModule
 
 # from models.arch.cnn import PixelCNN
 
-from models.arch.fno import ReFNO2D
+from models.arch.fno import ReFNO2D, reFNOBlock2
         
 class Network(NetInterface, LightningModule):
-    def __init__(self, param):
+    def __init__(self, config):
         """method used to define our model parameters"""
-        super().__init__(param)
+        super().__init__(config)
+        param = config.model
 
 
         self.n_steps = param.model_steps
@@ -26,7 +27,7 @@ class Network(NetInterface, LightningModule):
         self.lift_channels = param.lift_channels
         self.activation = param.activation
         
-        self.fno = ReFNO2D(1,1,self.lift_channels,param.fno_modes,param.fno_depth)
+        self.fno = ReFNO2D(1,1,self.lift_channels,param.fno_modes,param.fno_depth,block_type=reFNOBlock2)
         
         # self.delta_t = 1.0
         # self.dt = self.delta_t / self.n_steps  # time step size

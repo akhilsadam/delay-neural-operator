@@ -63,31 +63,76 @@ class NLSpectralConv2d(nn.Module):
         self.modes2 = modes2  # Fourier modes in width dimension
         
         self.pointwise = nn.Sequential(
-                nn.InstanceNorm2d(in_channels),
+                # SpectralInstanceNorm2d(in_channels),
                 Conv2d(in_channels, in_channels, kernel_size=1, dtype=torch.cfloat, skip=False),
                 SpectralActivation(activation),
                 Conv2d(in_channels, in_channels, kernel_size=1, dtype=torch.cfloat, skip=False),
             )
 
         self.magnitude = nn.Parameter(
-            torch.ones((in_channels, modes1, modes2), dtype=torch.float32)
+            torch.randn((in_channels, modes1, modes2), dtype=torch.float32) * 0.0001
         )
         self.phase = nn.Parameter(
-            torch.zeros((in_channels, modes1, modes2), dtype=torch.float32)
+            torch.randn((in_channels, modes1, modes2), dtype=torch.float32) * 0.0001
         )
 
     def forward(self, x):
         # Input shape: [B, in_channels, H, W]
         batchsize = x.shape[0]
-        size_h, size_w = x.shape[-2], x.shape[-1]
+        size_h, size_w_orig, size_w = x.shape[-2], x.shape[-1], x.shape[-1]//2 + 1
+        
+        # print(x.shape)
+        
+        conv = torch.ones(batchsize, self.in_channels, size_h, size_w, dtype=torch.cfloat, device=self.magnitude.device)
         
         # Compute Fourier coefficients # x_ft shape: [B, in_channels, H, W//2+1]
         x_ft = torch.fft.rfft2(x, norm="ortho")
         
-        adj = self.pointwise(x_ft)        
-        conv = torch.polar(torch.sigmoid(self.magitude + torch.abs(adj)), self.phase + torch.angle(adj))
+        adj = self.pointwise(x_ft[:,:,:self.modes1,:self.modes2])        
+        mag = torch.sigmoid(self.magnitude[None,...] + torch.abs(adj))
+        phase = self.phase[None,...] + torch.angle(adj)
+        
+        conv[:,:,:self.modes1,:self.modes2] = torch.polar(mag, phase)
         out_ft = x_ft * conv
         
         # Inverse FFT to physical space
-        x = torch.fft.irfft2(out_ft, s=(size_h, size_w), norm="ortho")
+        x = torch.fft.irfft2(out_ft, s=(size_h, size_w_orig), norm="ortho")
+        return x
+    
+    
+    
+class NLSpectralConvReduced2d(nn.Module):
+    def __init__(self, in_channels, modes1, modes2, activation):
+        super().__init__()
+        self.in_channels = in_channels
+        self.modes1 = modes1  # Fourier modes in height dimension
+        self.modes2 = modes2  # Fourier modes in width dimension
+
+        self.magnitude = nn.Parameter(
+            torch.randn((in_channels, modes1, modes2), dtype=torch.float32) * 0.0001
+        )
+        self.phase = nn.Parameter(
+            torch.randn((in_channels, modes1, modes2), dtype=torch.float32) * 0.0001
+        )
+
+    def forward(self, x):
+        # Input shape: [B, in_channels, H, W]
+        batchsize = x.shape[0]
+        size_h, size_w_orig, size_w = x.shape[-2], x.shape[-1], x.shape[-1]//2 + 1
+        
+        # print(x.shape)
+        
+        conv = torch.ones(batchsize, self.in_channels, size_h, size_w, dtype=torch.cfloat, device=self.magnitude.device)
+        
+        # Compute Fourier coefficients # x_ft shape: [B, in_channels, H, W//2+1]
+        x_ft = torch.fft.rfft2(x, norm="ortho")
+            
+        mag = torch.sigmoid(self.magnitude[None,...])
+        phase = self.phase[None,...]
+        
+        conv[:,:,:self.modes1,:self.modes2] = torch.polar(mag, phase)
+        out_ft = x_ft * conv
+        
+        # Inverse FFT to physical space
+        x = torch.fft.irfft2(out_ft, s=(size_h, size_w_orig), norm="ortho")
         return x

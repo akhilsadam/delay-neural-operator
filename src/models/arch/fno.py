@@ -73,9 +73,24 @@ class ReFNOBlock(nn.Module):
         x_spec = self.spectral_conv(x_conv)
         return x + x_spec
 
+## less memory version
+class reFNOBlock2(nn.Module):
+    def __init__(self, channels, modes1, modes2, activation):
+        super().__init__()
+        self.spectral_conv = NLSpectralConvReduced2d(channels, modes1, modes2, activation)
+        self.conv = nn.Sequential(
+            Conv2d(channels, channels, kernel_size=1),
+            activation_functions[activation]()
+        )
+        
+    def forward(self, x):
+        x_conv = self.conv(x)
+        x_spec = self.spectral_conv(x_conv)
+        return x + x_spec
+
 class ReFNO2D(nn.Module):
     def __init__(self, input_channels, output_channels,
-                 hidden_channels=32, modes1=16, modes2=16, depth=4, activation='gelu'):
+                 hidden_channels=32, modes1=16, modes2=16, depth=4, activation='gelu', block_type=ReFNOBlock):
         super().__init__()
         self.in_channels = input_channels
         self.out_channels = output_channels
@@ -85,7 +100,7 @@ class ReFNO2D(nn.Module):
         
         # Fourier neural operator blocks
         fno_blocks = [
-            ReFNOBlock(hidden_channels, modes1, modes2, activation=activation) for _ in range(depth)
+            block_type(hidden_channels, modes1, modes2, activation=activation) for _ in range(depth)
         ]
         
         # Output projection

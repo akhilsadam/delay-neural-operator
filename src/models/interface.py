@@ -12,6 +12,7 @@ class NetInterface(LightningModule):
         """method used to define our model parameters"""
         super().__init__()
         self.param = config.model
+        param = self.param
         self.config = config
         
         # find loss
@@ -20,6 +21,7 @@ class NetInterface(LightningModule):
         if isinstance(param.vcrit,tuple):
             self.param.vcrit = losses.loss_types[param.vcrit[0]](param.vcrit[1])
 
+    # @torch.compile
     def training_step(self, batch, batch_idx):
         
         if self.param.ar_training:
@@ -29,7 +31,7 @@ class NetInterface(LightningModule):
             x, y = batch
             
         y_hat = self(x)
-        scale = / self.param.vcrit(y, torch.mean(y, dim=tuple(list(range(2,len(x.shape)))), keepdim=True).expand_as(y))
+        scale = self.param.vcrit(y, torch.mean(y, dim=tuple(list(range(2,len(x.shape)))), keepdim=True).expand_as(y))
         loss = self.param.crit(y_hat, y) / scale
         # Log loss and metric
         self.log("train_loss", loss.item(), on_step=True, on_epoch=False, prog_bar=True)
@@ -40,23 +42,34 @@ class NetInterface(LightningModule):
             predict = self.param.predict_length
             memory = self.param.memory_length
             
+            pscale = self.param.vcrit(y, x[:,-1:,...].expand_as(y)) * self.param.train_ar_predict_steps
+            
+            
             ar_loss = 0.0
             for i in range(self.param.train_ar_predict_steps):
                 y_hat = self(x)
                 y_true = y_all[:,i*predict:(i+1)*predict,...]
-                ar_loss = ar_loss + self.param.crit(y_hat, y_true) / scale
+                # ar_loss = ar_loss + self.param.crit(y_hat, y_true) / scale
+                lz = self.param.crit(y_hat, y_true) / pscale
+                ar_loss = ar_loss + lz
+                # ar_loss += lz.item()
+                # lz.backward(retain_graph=True) # break gradient to save memory
                                 
                                 
                 if memory == predict:
                     x = y_hat
                 else:
                     x = torch.cat([x[:,-(memory-predict):,...],y_hat], dim=1)  # append prediction to input sequence in time
+                    
+                # x = x.detach()
+                # x.requires_grad_() # break gradient to save memory
         
             self.log("autoregressive_train_loss", ar_loss.item(), on_step=True, on_epoch=False, prog_bar=True)
             loss = loss + ar_loss
 
         return loss
 
+    # @torch.compile
     def validation_step(self, batch, batch_idx):
         x, y = batch
         y_hat = self(x)
@@ -70,6 +83,7 @@ class NetInterface(LightningModule):
         
         return torch.stack([y_hat - y, y], dim=1)
     
+    # @torch.compile
     def predict_step(self, batch, batch_idx, dataloader_idx=0):
         x, y = batch
         y_hat = self(x)
@@ -78,6 +92,7 @@ class NetInterface(LightningModule):
             return torch.stack([y, y_hat, y_hat_base, y_hat - y, y_hat - y_hat_base], dim=2)
         return torch.stack([y, y_hat, y_hat - y, y_hat - x[:,-1:,...]], dim=2) # B T Y C H W
     
+    # @torch.compile
     def ar_predict(self, full_seq):
         memory = self.param.memory_length
         predict = self.param.predict_length

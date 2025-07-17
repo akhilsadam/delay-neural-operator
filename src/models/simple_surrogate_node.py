@@ -14,9 +14,10 @@ from models.arch.cnn import PixelCNN, stabilize
 
         
 class Network(NetInterface, LightningModule):
-    def __init__(self, param):
+    def __init__(self, config):
         """method used to define our model parameters"""
-        super().__init__(param)
+        super().__init__(config)
+        param = config.model
 
 
         self.n_steps = param.model_steps

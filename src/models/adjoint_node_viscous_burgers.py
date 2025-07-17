@@ -15,9 +15,10 @@ from models.adjoint.integrator import FixedIntegrator
 #     vcrit = nn.MSELoss()
         
 class Network(NetInterface, LightningModule):
-    def __init__(self, param):
+    def __init__(self, config):
         """method used to define our model parameters"""
-        super().__init__(param)
+        super().__init__(config)
+        param = config.model
 
         self.dx = 1/99.0 # spatial resolution
         self.nu = nn.Parameter(torch.randn(1) * 0.01) # trainable parameters
