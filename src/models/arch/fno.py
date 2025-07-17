@@ -53,6 +53,7 @@ class FNO2D(nn.Module):
         )
         
         self.model = time_vmap(self.fwd)
+        self.time_model = channel_vmap(self.fwd)
         
     def forward(self,x):
         return self.model(x) + x

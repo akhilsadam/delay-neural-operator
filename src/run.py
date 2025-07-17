@@ -9,13 +9,13 @@ config.data.dataset = "decaying_qg_turbulence"
 
 config.data.num_workers = 7
 
-config.logging.run_name = "denoising_ae_surrogate_w_FNO_m2_0" #"simple_closure"
+config.logging.run_name = "temporal_fno" #"simple_closure"
 config.logging.task_name = "qg-nODE"
-config.model.name = "M2_0" #"simple_node"
+config.model.name = "M0_2" #"simple_node"
 
 config.model.learning_rate = 1e-3
 config.data.batch_size = 16
-config.trainer.max_steps = 16000
+config.trainer.max_steps = 4000
 config.trainer.devices = 1
 
 config.model.sim_time = 400
@@ -30,13 +30,13 @@ config.model.img_size = 512
 config.data.downsample_factor = 1
 config.model.n_layers = 3
 config.model.lift_channels = 64
-config.model.activation = 'leaky'
+config.model.activation = 'sine' # 'leaky'
 config.model.fno_modes = 16
 config.model.fno_depth = 3
 config.model.ae_res_per_layer = 0
 
-config.model.memory_length = 1
-config.model.predict_length = 1
+config.model.memory_length = 4
+config.model.predict_length = 4
 config.model.train_ar_freq = -1 # every 4 train steps, do a longer 4x prediction
 config.model.train_ar_predict_steps = -1
 
