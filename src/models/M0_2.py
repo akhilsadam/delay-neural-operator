@@ -12,7 +12,7 @@ from models.adjoint.integrator import FixedIntegrator
 
 # from models.arch.cnn import PixelCNN
 
-from models.arch.fno import FNO2D
+from models.arch.fno import Temporal_FNO2D
         
 class Network(NetInterface, LightningModule):
     def __init__(self, config):
@@ -27,7 +27,7 @@ class Network(NetInterface, LightningModule):
         self.lift_channels = param.lift_channels
         self.activation = param.activation
         
-        self.fno = FNO2D(1,1,self.lift_channels,param.fno_modes,param.fno_depth)
+        self.fno = Temporal_FNO2D(config.model.memory_length,config.model.predict_length,self.lift_channels,param.fno_modes,param.fno_depth)
         
         # self.delta_t = 1.0
         # self.dt = self.delta_t / self.n_steps  # time step size
@@ -47,4 +47,4 @@ class Network(NetInterface, LightningModule):
     def forward(self, u):
         # batch, seq, channels, x y
 
-        return self.fno.time_model(u) + u
+        return self.fno(u)

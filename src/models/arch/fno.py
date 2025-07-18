@@ -53,10 +53,42 @@ class FNO2D(nn.Module):
         )
         
         self.model = time_vmap(self.fwd)
-        self.time_model = channel_vmap(self.fwd)
         
     def forward(self,x):
         return self.model(x) + x
+
+class Temporal_FNO2D(nn.Module):
+    def __init__(self, input_channels, output_channels,
+                 hidden_channels=32, modes1=16, modes2=16, depth=4):
+        super().__init__()
+        self.in_channels = input_channels
+        self.out_channels = output_channels
+        
+        # Input projection (handles BTCHW format)
+        lift = Conv2d(input_channels, hidden_channels, kernel_size=7)
+        
+        # Fourier neural operator blocks
+        fno_blocks = [
+            FNOBlock(hidden_channels, modes1, modes2) 
+            for _ in range(depth)
+        ]
+        
+        # Output projection
+        project = [
+            Conv2d(hidden_channels, hidden_channels * 4, kernel_size=1, activation='gelu'),
+            Conv2d(hidden_channels * 4, output_channels, kernel_size=1)
+        ]
+        
+        self.fwd = nn.Sequential(
+            lift,
+            *fno_blocks,
+            *project
+        )
+        
+        self.model = channel_vmap(self.fwd)
+        
+    def forward(self,x):
+        return self.model(x)
 
 # https://arxiv.org/abs/2306.10619
 class ReFNOBlock(nn.Module):
