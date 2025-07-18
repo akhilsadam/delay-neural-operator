@@ -52,10 +52,10 @@ class Network(NetInterface, LightningModule):
         fwd = self.fno(enc)
         return self.dec(fwd)
     
-    def reconstruction_loss(self, u):
-        latent = self.enc(u)
-        u_hat = self.dec(latent)
-        return F.mse_loss(u_hat, u)
+    # def reconstruction_loss(self, u):
+    #     latent = self.enc(u)
+    #     u_hat = self.dec(latent)
+    #     return F.mse_loss(u_hat, u)
         
 
         

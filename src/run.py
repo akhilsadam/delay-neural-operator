@@ -7,15 +7,15 @@ config = RootConfig()
 config.logging.project = "qg-delay-neural-operator"
 config.data.dataset = "decaying_qg_turbulence"
 
-config.data.num_workers = 7
+config.data.num_workers = 4
 
-config.logging.run_name = "temporal_ae_latent_fno_m1_2" #"simple_closure"
+config.logging.run_name = "fno_nDDE_FP_m0_5" #"simple_closure"
 config.logging.task_name = "qg-nODE"
-config.model.name = "M1_2" #"simple_node"
+config.model.name = "M0_5" #"simple_node"
 
 config.model.learning_rate = 1e-3
 config.data.batch_size = 16
-config.trainer.max_steps = 4000
+config.trainer.max_steps = 16000
 config.trainer.devices = 1
 
 config.model.sim_time = 400
@@ -32,7 +32,7 @@ config.model.n_layers = 3
 config.model.lift_channels = 64
 config.model.activation = 'sine' # 'leaky'
 config.model.fno_modes = 16
-config.model.fno_depth = 3
+config.model.fno_depth = 2
 config.model.ae_res_per_layer = 0
 
 config.model.memory_length = 4

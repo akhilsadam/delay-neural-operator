@@ -44,7 +44,7 @@ def decaying_qg_turbulence_data(param, dataloader_kwargs, run_path):
     
     y = y.to(torch.float32)  # Convert to torch tensor
     nt = y.shape[1]  # Number of time steps
-    data = y[:, :nt//2,...], y[:, nt//2:, ...], y[:, nt//2:,...]
+    data = y[:, 50:nt//2 + 50,...], y[:, nt//2 + 50:, ...], y[:, nt//2 + 50:,...]
     print(data[0].shape, data[1].shape, data[2].shape)
     
     return load_data(data, **dataloader_kwargs)
