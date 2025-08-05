@@ -18,7 +18,10 @@ class ModelConfig:
     learning_rate: float = 1e-3
     crit = nn.MSELoss()
     vcrit = nn.MSELoss()
-
+    memory_length: int = 1
+    predict_length: int = 1
+    train_ar_freq: int = -1
+    train_ar_predict_steps: int = -1
 
 @design
 class DataConfig:
@@ -42,7 +45,7 @@ class TrainerConfig:
     devices: int = 1
     accelerator: str = "auto"
     strategy: str = ""  # or "ddp", "deepspeed", "fsdp"
-    precision: str = "16-mixed"
+    precision: str = "32"
 
 @design
 class LoggingConfig:
@@ -64,6 +67,21 @@ class RootConfig:
     data : DataConfig = DataConfig()
     trainer : TrainerConfig = TrainerConfig()
     logging : LoggingConfig = LoggingConfig()
+    
+    def adjust(self):
+        if self.model.train_ar_predict_steps > 1:
+            factor = self.model.train_ar_predict_steps
+            self.model.ar_training = True
+        else:
+            factor = 1
+            self.model.ar_training = False
+        
+        self.data.train_memory_length = self.model.memory_length
+        self.data.train_predict_length = self.model.predict_length * factor
+        self.data.test_memory_length = self.model.memory_length
+        self.data.test_predict_length = self.model.predict_length
+
+
 
 
 # ----------------------------
