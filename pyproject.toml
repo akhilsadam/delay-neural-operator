@@ -23,7 +23,7 @@ dependencies = [
     "jpcm>=0.1.27",
     "pytest",
     "mura>=0.2.4",
-    "qg @ git+ssh://git@github.com/akhilsadam/qg.git"
+    "quasigeostrophic-flow @ git+ssh://git@github.com/akhilsadam/qg.git"
 ]
 
 [build-system]
