@@ -26,9 +26,14 @@ dependencies = [
     "quasigeostrophic-flow @ git+ssh://git@github.com/akhilsadam/qg.git"
 ]
 
+[options.packages.find]
+where = "src"
+
 [build-system]
-requires = ["poetry-core>=2.0.0,<3.0.0"]
-build-backend = "poetry.core.masonry.api"
+requires = [
+    "uv>=0.7.20",
+    "setuptools",
+]
 
 [tool.hatch.metadata] 
 allow-direct-references = true
