@@ -53,6 +53,7 @@ class Network(NetInterface, LightningModule):
         return self.dec(fwd)
     
     def reconstruction_loss(self, u):
+        u = u[:,-1:,...] # just one timestep to save memory
         latent = self.enc(u)
         u_hat = self.dec(latent)
         return F.mse_loss(u_hat, u)

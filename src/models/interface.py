@@ -21,6 +21,8 @@ class NetInterface(LightningModule):
         if isinstance(param.vcrit,tuple):
             self.param.vcrit = losses.loss_types[param.vcrit[0]](param.vcrit[1])
 
+        self.lambda_reco = param.lambda_reco if hasattr(param, 'lambda_reco') else 1.0
+
     # @torch.compile
     def training_step(self, batch, batch_idx):
         
@@ -39,7 +41,7 @@ class NetInterface(LightningModule):
         if hasattr(self, 'reconstruction_loss'):
             reco_loss = self.reconstruction_loss(x)
             self.log("ae_reco_loss", reco_loss.item(), on_step=True, on_epoch=False, prog_bar=True)
-            loss = loss + reco_loss
+            loss = loss + self.lambda_reco * reco_loss
         
         if self.param.ar_training and batch_idx % self.param.train_ar_freq ==0 :
             # now repeat self.param.train_ar_predict_steps
@@ -90,6 +92,7 @@ class NetInterface(LightningModule):
     # @torch.compile
     def predict_step(self, batch, batch_idx, dataloader_idx=0):
         x, y = batch
+        x = x.contiguous()
         y_hat = self(x)
         if hasattr(self, 'unclosed'):
             y_hat_base = self.unclosed(x)

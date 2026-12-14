@@ -75,8 +75,8 @@ class Temporal_FNO2D(nn.Module):
         
         # Output projection
         project = [
-            Conv2d(hidden_channels, hidden_channels * 4, kernel_size=1, activation='gelu'),
-            Conv2d(hidden_channels * 4, output_channels, kernel_size=1)
+            # Conv2d(hidden_channels, hidden_channels * 4, kernel_size=1, activation='gelu'),
+            Conv2d(hidden_channels, output_channels, kernel_size=1)
         ]
         
         self.fwd = nn.Sequential(
@@ -151,6 +151,84 @@ class ReFNO2D(nn.Module):
         
     def forward(self, x):
         return self.model(x) + x
+
+class FNOBlockN(nn.Module):
+    def __init__(self, channels, modes1, modes2):
+        super().__init__()
+        self.spectral_conv = SpectralConv2d(channels, channels, modes1, modes2)
+        self.conv = Conv2d(channels, channels, kernel_size=1)
+        # self.norm = nn.InstanceNorm2d(channels)
+        
+    def forward(self, x):
+        # Spectral path
+        x_spec = self.spectral_conv(x)
+        # Spatial path
+        x_conv = self.conv(x)
+        # Combine and activate
+        return F.tanh(x_spec + x_conv)
+
+
+class PirateFNOBlock(nn.Module):
+    def __init__(self, channels, modes1, modes2):
+        super().__init__()
+        
+        self.f = FNOBlockN(channels, modes1, modes2)
+        self.g = FNOBlockN(channels, modes1, modes2)
+        self.h = FNOBlockN(channels, modes1, modes2)
+        self.a = nn.Parameter(torch.tensor(0.0))
+                
+    def forward(self, x, u, v):
+        f = self.f(x)
+        z1 = torch.lerp(u,v,f)
+        
+        g = self.g(z1)
+        z2 = torch.lerp(u,v,g)
+        
+        h = self.h(z2)
+        y = torch.lerp(x,h,self.a)
+        return h
+
+class PirateFNO(nn.Module):
+    def __init__(self, input_channels, output_channels,
+                 hidden_channels=32, modes1=16, modes2=16, depth=4):
+        super().__init__()
+        self.in_channels = input_channels
+        self.out_channels = output_channels
+        
+        # Input projection (all BCHW format)
+        self.lift = Conv2d(input_channels, hidden_channels, kernel_size=7)
+        
+        self.U = FNOBlock(hidden_channels, modes1, modes2)
+        self.V = FNOBlock(hidden_channels, modes1, modes2)
+
+        # Fourier neural operator blocks
+        self.pirate_blocks = nn.ModuleList([
+            PirateFNOBlock(hidden_channels, modes1, modes2) 
+            for _ in range(depth)
+        ])
+        
+        # Output projection
+        self.project = Conv2d(hidden_channels, output_channels, kernel_size=1)
+
+        self.model = channel_vmap(self.fwd)
+        
+        
+    def fwd(self, x):
+        x = self.lift(x)
+        u = self.U(x)
+        v = self.V(x)
+        
+        for pirate in self.pirate_blocks:
+            x = pirate(x,u,v)
+                
+        y = self.project(x)
+        return y
+        
+        
+    def forward(self,x):
+        return self.model(x)
+
+
 
 # Example usage
 if __name__ == "__main__":

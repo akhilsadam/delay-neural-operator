@@ -22,8 +22,8 @@ dependencies = [
     "ffmpeg-python",
     "jpcm>=0.1.27",
     "pytest",
-    "mura>=0.2.4",
-    "quasigeostrophic-flow @ git+ssh://git@github.com/akhilsadam/qg.git"
+    "mura>=0.2.19",
+    "qg @ git+ssh://git@github.com/akhilsadam/qg.git"
 ]
 
 [options.packages.find]
