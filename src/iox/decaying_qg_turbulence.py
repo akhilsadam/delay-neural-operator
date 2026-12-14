@@ -22,13 +22,13 @@ def decaying_qg_turbulence_data(param, dataloader_kwargs, run_path):
         _config.logging.task_name = "data_generation_decaying_qg_turbulence"
         _config.logging.run_name = ""
         _config.forcing = None
-        _config.grid.Nx = param.img_size
-        _config.grid.Ny = param.img_size
-        _config.ic.wavenumbers = param.data_wavenumbers
-        _config.time.dt = param.dt
-        _config.time.save_rate = param.sim_steps
-        _config.time.T = param.sim_time
-        _config.ic.n_batch = param.sim_batch
+        _config.grid.Nx = 512 # param.img_size
+        _config.grid.Ny = 512 # param.img_size
+        _config.ic.wavenumbers = [5, 16] #param.data_wavenumbers
+        _config.time.dt = 1e-3 # param.dt
+        _config.time.save_rate = 1000 # param.sim_steps
+        _config.time.T = 400 # param.sim_time
+        _config.ic.n_batch = 30 # param.sim_batch
         
         qg = QG(_config)
         y = qg.solve(save_path=cache_path, name='decaying_qg_turbulence_data')[:,:,0:1,...] # only vorticity

@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 from models.interface import NetInterface
 from lightning.pytorch import LightningModule
+import torch.nn.functional as F
 
 from models.adjoint.integrator import FixedIntegrator
 
@@ -44,10 +45,8 @@ class Network(NetInterface, LightningModule):
         
         
     def f(self, t, u):
-        u_next_model = self.fno(u)
-        du_dt = (u_next_model - u[:,-1:,...]) / self.dt  # compute finite difference
-        
-        return du_dt
+        du_dt = self.fno(u)
+        return F.tanh(du_dt)
 
     def forward(self, u):
         # batch, seq, channels, x [y,z]
